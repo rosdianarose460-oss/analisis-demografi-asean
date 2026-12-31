@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demografi Asia Tenggara Live | Dashboard Analitik ASEAN + Timor-Leste</title>
+    
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased selection:bg-blue-500 selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation & Live Sync Bar -->
+    <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+                
+                <!-- Brand & Title -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+                            <i data-lucide="globe-2" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="font-display font-bold text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white">
+                                    Demografi Asia Tenggara <span class="text-blue-600 dark:text-blue-400">Live</span>
+                                </h1>
+                                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300">
+                                    11 Negara
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">
+                                Integrasi World Bank Open Data & REST Countries API • Penulis Naskah: <strong class="text-slate-700 dark:text-slate-200">Rosdiana</strong> (<a href="mailto:rosdianarose460@gmail.com" class="text-blue-600 dark:text-blue-400 hover:underline">rosdianarose460@gmail.com</a>)
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Mobile Theme Toggle -->
+                    <button id="themeToggleMobile" aria-label="Ganti Tema" class="md:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+                        <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-amber-400"></i>
+                    </button>
+                </div>
+
+                <!-- Live Sync Controls & Status -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
+                    <!-- API Status Badge -->
+                    <div id="apiStatusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300">
+                        <span class="relative flex h-2.5 w-2.5">
+                            <span id="statusPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span id="statusDot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                        </span>
+                        <span id="apiStatusText" class="font-medium">Menghubungkan API...</span>
+                    </div>
+
+                    <!-- Last Updated Timestamp -->
+                    <div class="hidden lg:flex items-center gap-1.5 text-slate-500 dark:text-slate-400 px-2">
+                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                        <span>Update: <strong id="lastUpdatedText" class="font-semibold text-slate-700 dark:text-slate-200">-</strong></span>
+                    </div>
+
+                    <!-- Auto-Sync Toggle -->
+                    <label class="inline-flex items-center gap-2 cursor-pointer px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 select-none">
+                        <input type="checkbox" id="autoSyncToggle" class="sr-only peer" checked>
+                        <div class="relative w-8 h-4 bg-slate-300 dark:bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600"></div>
+                        <span class="font-medium text-slate-700 dark:text-slate-200">Auto-Sync <span id="countdownText" class="text-[10px] text-slate-400">(60d)</span></span>
+                    </label>
+
+                    <!-- Manual Refresh Button -->
+                    <button id="manualRefreshBtn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-medium shadow-sm transition cursor-pointer">
+                        <i id="refreshIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Perbarui Data</span>
+                    </button>
+
+                    <!-- Desktop Theme Toggle -->
+                    <button id="themeToggleDesktop" aria-label="Ganti Tema" class="hidden md:inline-flex p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+                        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+        <!-- Section 0: Panduan & Penjelasan Mudah Dipahami -->
+        <section aria-label="Panduan Membaca Data Demografi" class="bg-gradient-to-br from-blue-50/90 via-white to-indigo-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/30 rounded-2xl p-5 sm:p-6 border border-blue-200/70 dark:border-slate-800 shadow-sm space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-1.5 max-w-3xl">
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300">
+                        <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                        <span>Panduan Ringkas & Mudah Dipahami</span>
+                    </div>
+                    <h2 class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white">
+                        Memahami Peta Kependudukan Asia Tenggara
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Asia Tenggara terdiri dari <strong>11 negara</strong> (10 anggota ASEAN dan Timor-Leste) dengan total populasi lebih dari <strong>700 juta jiwa</strong> (~8,5% penduduk dunia). Sebagian besar negara di kawasan ini sedang menikmati <strong>bonus demografi</strong>—kondisi ketika jumlah penduduk usia produktif (15–64 tahun) jauh lebih banyak dibandingkan anak-anak dan lansia, sehingga menjadi motor utama pertumbuhan ekonomi.
+                    </p>
+                </div>
+                <div class="bg-white/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl p-3.5 text-xs space-y-1 shrink-0">
+                    <div class="text-slate-500 dark:text-slate-400 font-medium">Disusun &amp; Ditulis Oleh:</div>
+                    <div class="font-display font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400"></i>
+                        <span>Rosdiana</span>
+                    </div>
+                    <a href="mailto:rosdianarose460@gmail.com" class="inline-flex items-center gap-1.5 text-blue-600 dark:text-blue-400 hover:underline font-medium">
+                        <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                        <span>rosdianarose460@gmail.com</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Glosarium Istilah Demografi -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                <div class="bg-white/80 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-blue-500"></span> Kepadatan Penduduk
+                    </div>
+                    <p class="text-slate-600 dark:text-slate-300 leading-relaxed">Rata-rata jumlah orang yang tinggal dalam setiap 1 km² daratan. Singapura paling padat, sementara Laos paling renggang.</p>
+                </div>
+                <div class="bg-white/80 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span> Tingkat Urbanisasi
+                    </div>
+                    <p class="text-slate-600 dark:text-slate-300 leading-relaxed">Persentase warga yang menetap di wilayah perkotaan. Semakin tinggi angkanya, semakin terpusat aktivitas ekonomi di kota.</p>
+                </div>
+                <div class="bg-white/80 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Usia Median
+                    </div>
+                    <p class="text-slate-600 dark:text-slate-300 leading-relaxed">Titik tengah usia penduduk: separuh warga berusia lebih muda dari angka ini, dan separuh lainnya lebih tua.</p>
+                </div>
+                <div class="bg-white/80 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-indigo-500"></span> Pembaruan Otomatis
+                    </div>
+                    <p class="text-slate-600 dark:text-slate-300 leading-relaxed">Setiap 60 detik dashboard otomatis menyinkronkan data dari <strong>World Bank</strong> &amp; <strong>REST Countries API</strong> tanpa perlu muat ulang.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 1: Regional KPI Cards -->
+        <section aria-label="Ringkasan KPI Regional">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                <!-- KPI 1: Total Populasi -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Populasi Regional</span>
+                        <div class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                            <i data-lucide="users" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <h2 id="kpiTotalPop" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">702,45 Jt</h2>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between text-xs">
+                        <span class="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+                            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                            <span id="kpiGrowthAvg">+0,92%</span> / tahun
+                        </span>
+                        <span id="kpiWorldShare" class="text-slate-500 dark:text-slate-400 font-medium">~8,54% Populasi Dunia</span>
+                    </div>
+                </div>
+
+                <!-- KPI 2: Kepadatan & Luas -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kepadatan & Luas Wilayah</span>
+                        <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                            <i data-lucide="map" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <h2 id="kpiDensity" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">156,3</h2>
+                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400">jiwa/km²</span>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                        <span>Total Luas Daratan:</span>
+                        <strong id="kpiTotalArea" class="text-slate-700 dark:text-slate-200 font-semibold">4.494.010 km²</strong>
+                    </div>
+                </div>
+
+                <!-- KPI 3: Tingkat Urbanisasi -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tingkat Urbanisasi</span>
+                        <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                            <i data-lucide="building-2" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <h2 id="kpiUrbanization" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">52,4%</h2>
+                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400">tertimbang</span>
+                    </div>
+                    <div class="mt-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                        <div id="kpiUrbanBar" class="bg-amber-500 h-1.5 rounded-full transition-all duration-500" style="width: 52.4%"></div>
+                    </div>
+                </div>
+
+                <!-- KPI 4: Harapan Hidup & Usia Median -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Harapan Hidup & Median</span>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                            <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <h2 id="kpiLifeExp" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">73,2 Thn</h2>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                        <span>Rata-rata Usia Median:</span>
+                        <strong id="kpiMedianAge" class="text-slate-700 dark:text-slate-200 font-semibold">31,1 Tahun</strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Interactive Charts Grid -->
+        <section aria-label="Visualisasi Data Demografi" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Chart 1: Population Comparison Bar Chart (7 cols) -->
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">Perbandingan Populasi 11 Negara</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Jumlah penduduk terbaru dalam satuan juta jiwa (klik batang untuk detail negara)</p>
+                    </div>
+                    <span class="inline-flex items-center self-start px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        Satuan: Juta Jiwa
+                    </span>
+                </div>
+                <div class="relative h-72 sm:h-80 w-full">
+                    <canvas id="popBarChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 2: Regional Share Doughnut Chart (5 cols) -->
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                <div>
+                    <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">Proporsi Pangsa Populasi</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Dominasi demografis di kawasan Asia Tenggara</p>
+                </div>
+                <div class="relative h-64 sm:h-72 w-full my-2 flex items-center justify-center">
+                    <canvas id="sharePieChart"></canvas>
+                </div>
+                <div class="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 rounded-xl p-3 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2">
+                    <i data-lucide="info" class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5"></i>
+                    <span id="indoShareInsight"><strong>Indonesia</strong> mencakup sekitar <strong>40,6%</strong> dari seluruh populasi Asia Tenggara, menjadikannya negara terpadat ke-4 di dunia.</span>
+                </div>
+            </div>
+
+            <!-- Chart 3: Historical & Projected Trend Line Chart (6 cols) -->
+            <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">Tren Populasi Historis (2015–2026)</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Data deret waktu langsung dari World Bank API</p>
+                    </div>
+                    <select id="trendCountrySelect" aria-label="Pilih Negara untuk Tren" class="px-3 py-1.5 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ALL">Seluruh Asia Tenggara (Total Regional)</option>
+                        <option value="IDN">Indonesia</option>
+                        <option value="PHL">Filipina</option>
+                        <option value="VNM">Vietnam</option>
+                        <option value="THA">Thailand</option>
+                        <option value="MMR">Myanmar</option>
+                        <option value="MYS">Malaysia</option>
+                        <option value="KHM">Kamboja</option>
+                        <option value="LAO">Laos</option>
+                        <option value="SGP">Singapura</option>
+                        <option value="TLS">Timor-Leste</option>
+                        <option value="BRN">Brunei Darussalam</option>
+                    </select>
+                </div>
+                <div class="relative h-64 sm:h-72 w-full">
+                    <canvas id="trendLineChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 4: Urbanization vs Life Expectancy Comparison (6 cols) -->
+            <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">Urbanisasi vs Angka Harapan Hidup</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Korelasi tingkat perkotaan (%) dan usia harapan hidup (tahun)</p>
+                    </div>
+                </div>
+                <div class="relative h-64 sm:h-72 w-full">
+                    <canvas id="indicatorComboChart"></canvas>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Section 3: Interactive Country Data Table -->
+        <section aria-label="Tabel Data Demografi Lengkap" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+            
+            <!-- Table Header & Filters -->
+            <div class="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white">Data Demografi Lengkap 11 Negara</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Klik header kolom untuk mengurutkan data, atau klik baris negara untuk melihat profil struktur usia & budaya.</p>
+                    </div>
+
+                    <!-- Search Input -->
+                    <div class="relative w-full md:w-72">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="searchInput" placeholder="Cari negara, ibu kota, etnis..." class="w-full pl-10 pr-4 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- Filter Pills -->
+                <div class="flex flex-wrap items-center gap-2" id="filterPills">
+                    <button data-filter="all" class="filter-btn active px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white transition cursor-pointer">
+                        Semua Negara (11)
+                    </button>
+                    <button data-filter="pop50" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
+                        Populasi &gt; 50 Juta
+                    </button>
+                    <button data-filter="highDensity" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
+                        Kepadatan Tinggi (&gt; 300/km²)
+                    </button>
+                    <button data-filter="highUrban" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
+                        Urbanisasi &gt; 70%
+                    </button>
+                    <button data-filter="highLife" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
+                        Harapan Hidup &gt; 75 Thn
+                    </button>
+                </div>
+            </div>
+
+            <!-- Responsive Table Wrapper -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 select-none">
+                            <th class="py-3.5 px-4 cursor-pointer hover:text-blue-600 dark:hover:text-blue-400" data-sort="name">
+                                <div class="flex items-center gap-1">Negara <i data-lucide="arrow-up-down" class="w-3 h-3"></i></div>
+                            </th>
+                            <th class="py-3.5 px-4">Ibu Kota</th>
+                            <th class="py-3.5 px-4 text-right cursor-pointer hover:text-blue-600 dark:hover:text-blue-400" data-sort="population">
+                                <div class="flex items-center justify-end gap-1">Populasi <i data-lucide="arrow-up-down" class="w-3 h-3"></i></div>
+                            </th>
+                            <th class="py-3.5 px-4 text-right cursor-pointer hover:text-blue-600 dark:hover:text-blue-400" data-sort="share">
+                                <div class="flex items-center justify-end gap-1">Pangsa <i data-lucide="arrow-up-down" class="w-3 h-3"></i></div>
+                            </th>
+                            <th class="py-3.5 px-4 text-right cursor-pointer hover:text-blue-600 dark:hover:text-blue-400" data-sort="growth">
+                                <div class="flex items-center justify-end gap-1">Tumbuh/Thn <i data-lucide="arrow-up-down" class="w-3 h-3"></i></div>
+                            </th>
+                            <th class="py-3.5 px-4 text-right cursor-pointer hover:text-blue-600 dark:hover:text-blue-400" data-sort="density">
+                                <div class="flex items-center justify-end gap-1">Kepadatan <i data-lucide="arrow-up-down" class="w-3 h-3"></i></div>
+                            </th>
+                            <th class="py-3.5 px-4 text-right cursor-pointer hover:text-blue-600 dark:hover:text-blue-400" data-sort="urban">
+                                <div class="flex items-center justify-end gap-1">Urbanisasi <i data-lucide="arrow-up-down" class="w-3 h-3"></i></div>
+                            </th>
+                            <th class="py-3.5 px-4 text-right cursor-pointer hover:text-blue-600 dark:hover:text-blue-400" data-sort="lifeExp">
+                                <div class="flex items-center justify-end gap-1">Harapan Hidup <i data-lucide="arrow-up-down" class="w-3 h-3"></i></div>
+                            </th>
+                            <th class="py-3.5 px-4 text-right cursor-pointer hover:text-blue-600 dark:hover:text-blue-400" data-sort="medianAge">
+                                <div class="flex items-center justify-end gap-1">Usia Median <i data-lucide="arrow-up-down" class="w-3 h-3"></i></div>
+                            </th>
+                            <th class="py-3.5 px-4">Etnis & Agama Mayoritas</th>
+                            <th class="py-3.5 px-4 text-center">Detail</th>
+                        </tr>
+                    </thead>
+                    <tbody id="countryTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                        <!-- Rows populated dynamically via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty Search State -->
+            <div id="emptyTableState" class="hidden py-12 px-4 text-center">
+                <i data-lucide="search-x" class="w-10 h-10 text-slate-400 mx-auto mb-2"></i>
+                <p class="font-medium text-slate-700 dark:text-slate-300">Tidak ada negara yang sesuai dengan filter atau pencarian Anda.</p>
+                <button id="resetFilterBtn" class="mt-3 px-4 py-1.5 text-xs font-semibold rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition">Reset Filter</button>
+            </div>
+        </section>
+
+        <!-- Footer Info -->
+        <footer class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 text-xs text-slate-500 dark:text-slate-400 space-y-2">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                <div class="font-semibold text-slate-700 dark:text-slate-200">
+                    Demografi Asia Tenggara Live — Dashboard Analitik Kependudukan
+                </div>
+                <div>
+                    Penulis Naskah: <strong class="text-slate-800 dark:text-white">Rosdiana</strong> • Email: <a href="mailto:rosdianarose460@gmail.com" class="text-blue-600 dark:text-blue-400 font-medium hover:underline">rosdianarose460@gmail.com</a>
+                </div>
+            </div>
+            <p>Sumber Data Real-Time: <strong>World Bank Open Data API</strong> (Indikator SP.POP.TOTL, SP.POP.GROW, SP.URB.TOTL.IN.ZS, SP.DYN.LE00.IN, SP.POP.0014.TO.ZS) &amp; <strong>REST Countries API v3.1</strong>.</p>
+            <p>Dilengkapi dataset kalibrasi 2026 untuk menjamin ketersediaan data penuh saat API mengalami pembatasan laju permintaan (rate-limit).</p>
+        </footer>
+
+    </main>
+
+    <!-- Country Detail Modal -->
+    <div id="countryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
+        <div class="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
+            
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+                <div class="flex items-center gap-3.5">
+                    <img id="modalFlag" src="" alt="Bendera" class="w-12 h-8 object-cover rounded-lg shadow-sm border border-slate-200 dark:border-slate-700">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 id="modalCountryName" class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white">Indonesia</h2>
+                            <span id="modalIsoCode" class="px-2 py-0.5 text-xs font-mono font-semibold rounded-md bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300">IDN</span>
+                        </div>
+                        <p id="modalCapital" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Ibu Kota: Jakarta • Luas: 1.904.569 km²</p>
+                    </div>
+                </div>
+                <button id="closeModalBtn" aria-label="Tutup Modal" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-5 sm:p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+                
+                <!-- Penjelasan Singkat Negara -->
+                <div class="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5"></i>
+                    <p id="modalPlainSummary">Ringkasan kondisi demografi negara.</p>
+                </div>
+
+                <!-- Quick Metric Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+                        <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">Populasi Terkini</span>
+                        <strong id="modalPop" class="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">285.120.000</strong>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+                        <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">Kepadatan</span>
+                        <strong id="modalDensity" class="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">150 jiwa/km²</strong>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+                        <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">Fertilitas (TFR)</span>
+                        <strong id="modalFertility" class="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">2,12 anak</strong>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+                        <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">Usia Median</span>
+                        <strong id="modalMedianAge" class="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">30,4 Tahun</strong>
+                    </div>
+                </div>
+
+                <!-- Age Structure Pyramid / Bar Breakdown -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-display font-bold text-sm text-slate-900 dark:text-white">Struktur Kelompok Usia (World Bank Data)</h4>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">Rasio Ketergantungan & Usia Produktif</span>
+                    </div>
+                    <!-- Segmented Progress Bar -->
+                    <div class="w-full h-4 rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-700">
+                        <div id="ageBar014" class="bg-sky-500 h-full transition-all duration-500" style="width: 25%" title="Usia 0-14 Tahun"></div>
+                        <div id="ageBar1564" class="bg-emerald-500 h-full transition-all duration-500" style="width: 68%" title="Usia 15-64 Tahun"></div>
+                        <div id="ageBar65" class="bg-amber-500 h-full transition-all duration-500" style="width: 7%" title="Usia 65+ Tahun"></div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-xs pt-1">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                            <span class="text-slate-600 dark:text-slate-300">0–14 Thn: <strong id="ageText014">24,8%</strong></span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            <span class="text-slate-600 dark:text-slate-300">15–64 Thn: <strong id="ageText1564">68,1%</strong></span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                            <span class="text-slate-600 dark:text-slate-300">65+ Thn: <strong id="ageText65">7,1%</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cultural & Social Composition -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+                        <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                            <i data-lucide="users-2" class="w-4 h-4"></i> Komposisi Etnis
+                        </div>
+                        <p id="modalEthnic" class="text-xs leading-relaxed text-slate-600 dark:text-slate-300">-</p>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+                        <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                            <i data-lucide="landmark" class="w-4 h-4"></i> Komposisi Agama
+                        </div>
+                        <p id="modalReligion" class="text-xs leading-relaxed text-slate-600 dark:text-slate-300">-</p>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+                        <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                            <i data-lucide="languages" class="w-4 h-4"></i> Bahasa Resmi & Kerja
+                        </div>
+                        <p id="modalLanguage" class="text-xs leading-relaxed text-slate-600 dark:text-slate-300">-</p>
+                    </div>
+                </div>
+
+                <!-- Individual Country Population Trend Chart -->
+                <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30">
+                    <h4 class="font-display font-bold text-sm text-slate-900 dark:text-white mb-3">Grafik Pertumbuhan Populasi (2015–2026)</h4>
+                    <div class="relative h-48 w-full">
+                        <canvas id="modalTrendChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        /**
+         * BASELINE & FALLBACK DATASET (11 Negara Asia Tenggara - Kalibrasi 2026)
+         * Digunakan sebagai fondasi metadata sosial-budaya serta cadangan otomatis
+         * apabila API eksternal (World Bank / REST Countries) mengalami gangguan jaringan.
+         */
+        const BASE_COUNTRIES = [
+            {
+                iso3: 'IDN', iso2: 'id', name: 'Indonesia', capital: 'Jakarta / Nusantara',
+                area: 1904569, population: 285721000, growth: 0.81, urban: 59.3, lifeExp: 71.4,
+                medianAge: 30.4, fertility: 2.12, age014: 24.5, age1564: 68.3, age65: 7.2,
+                plainSummary: 'Indonesia adalah negara berpenduduk terbesar ke-4 di dunia dan menyumbang lebih dari 40% populasi Asia Tenggara. Saat ini Indonesia berada pada masa bonus demografi dengan 68,3% penduduk berada di usia produktif.',
+                ethnicSummary: 'Jawa (40,1%), Sunda (15,5%), Melayu (3,7%)',
+                ethnicDetail: 'Jawa (40,1%), Sunda (15,5%), Melayu (3,7%), Batak (3,6%), Madura (3,0%), Betawi (2,9%), Minangkabau (2,7%), Bugis (2,7%), dan >1.300 suku lainnya.',
+                religionSummary: 'Islam (87,0%), Kristen (10,5%)',
+                religionDetail: 'Islam (87,0%), Kristen Protestan (7,4%), Katolik (3,1%), Hindu (1,7%), Buddha (0,7%), Konghucu & Kepercayaan (0,1%).',
+                language: 'Bahasa Indonesia (Resmi), >700 bahasa daerah (Jawa, Sunda, Bali, dll.)',
+                history: { 2015: 259091970, 2016: 261850182, 2017: 264498852, 2018: 267066843, 2019: 269582878, 2020: 271857970, 2021: 273753191, 2022: 275501339, 2023: 277534122, 2024: 281190000, 2025: 283487000, 2026: 285721000 }
+            },
+            {
+                iso3: 'PHL', iso2: 'ph', name: 'Filipina', capital: 'Manila',
+                area: 300000, population: 116786000, growth: 1.48, urban: 48.6, lifeExp: 72.2,
+                medianAge: 26.1, fertility: 2.71, age014: 29.4, age1564: 64.8, age65: 5.8,
+                plainSummary: 'Filipina memiliki struktur populasi yang sangat muda (usia median 26,1 tahun) dan laju pertumbuhan penduduk tertinggi di antara negara besar ASEAN, menjadi sumber tenaga kerja muda yang melimpah.',
+                ethnicSummary: 'Tagalog (28,1%), Cebuano (13,1%), Ilocano (9,0%)',
+                ethnicDetail: 'Tagalog (28,1%), Cebuano (13,1%), Ilocano (9,0%), Bisaya/Binisaya (7,6%), Hiligaynon (7,5%), Bikol (6,0%), Waray (3,4%).',
+                religionSummary: 'Katolik Roma (78,8%), Islam (6,4%)',
+                religionDetail: 'Katolik Roma (78,8%), Islam (6,4%), Iglesia ni Cristo (2,6%), Evangelikal & Protestan lainnya (8,2%).',
+                language: 'Filipino (Tagalog) & Inggris (Resmi), Cebuano, Ilocano',
+                history: { 2015: 103031365, 2016: 104875266, 2017: 106738501, 2018: 108568836, 2019: 110380804, 2020: 112190977, 2021: 113880328, 2022: 115559009, 2023: 117337368, 2024: 115843000, 2025: 116310000, 2026: 116786000 }
+            },
+            {
+                iso3: 'VNM', iso2: 'vn', name: 'Vietnam', capital: 'Hanoi',
+                area: 331212, population: 101598000, growth: 0.67, urban: 40.2, lifeExp: 74.8,
+                medianAge: 33.4, fertility: 1.91, age014: 22.1, age1564: 68.3, age65: 9.6,
+                plainSummary: 'Vietnam telah melampaui 100 juta jiwa dengan pertumbuhan ekonomi dan urbanisasi pesat, serta angka harapan hidup yang tinggi (74,8 tahun) dibandingkan negara berpendapatan menengah lainnya.',
+                ethnicSummary: 'Kinh / Viet (85,3%), Tay (1,9%), Thai (1,9%)',
+                ethnicDetail: 'Kinh / Viet (85,3%), Tay (1,9%), Thai (1,9%), Muong (1,5%), Khmer (1,4%), Mong (1,4%), Nung (1,1%), Hoa (0,8%).',
+                religionSummary: 'Kepercayaan Rakyat / Tanpa Agama (73,7%), Buddha (14,9%)',
+                religionDetail: 'Kepercayaan Tradisional Vietnam / Tanpa Agama (73,7%), Buddha (14,9%), Katolik (7,4%), Hoa Hao (1,5%), Cao Dai (1,2%).',
+                language: 'Bahasa Vietnam (Resmi)',
+                history: { 2015: 92191398, 2016: 93126529, 2017: 94033048, 2018: 94914330, 2019: 95776716, 2020: 96648685, 2021: 97468029, 2022: 98186856, 2023: 98858950, 2024: 100352000, 2025: 100987000, 2026: 101598000 }
+            },
+            {
+                iso3: 'THA', iso2: 'th', name: 'Thailand', capital: 'Bangkok',
+                area: 513120, population: 71619000, growth: -0.05, urban: 54.3, lifeExp: 79.8,
+                medianAge: 40.6, fertility: 1.32, age014: 15.2, age1564: 68.8, age65: 16.0,
+                plainSummary: 'Thailand telah memasuki fase masyarakat menua (aging society) dengan usia median di atas 40 tahun dan angka kelahiran rendah, sehingga pertumbuhan populasinya mulai melandai.',
+                ethnicSummary: 'Thai (97,5%), Myanmar & Lainnya (2,5%)',
+                ethnicDetail: 'Thai (termasuk Thai Tengah, Isan/Lao, Lanna, Thai Selatan) (97,5%), Myanmar/Burma (1,3%), Melayu Patani, Tionghoa-Thai, Khmer.',
+                religionSummary: 'Buddha Theravada (92,5%), Islam (5,4%)',
+                religionDetail: 'Buddha Theravada (92,5%), Islam (5,4%), Kristen (1,2%), Hindu & lainnya (0,9%).',
+                language: 'Bahasa Thai (Resmi)',
+                history: { 2015: 70294397, 2016: 70607037, 2017: 70898202, 2018: 71127802, 2019: 71307763, 2020: 71475664, 2021: 71601103, 2022: 71697030, 2023: 71801279, 2024: 71668000, 2025: 71645000, 2026: 71619000 }
+            },
+            {
+                iso3: 'MMR', iso2: 'mm', name: 'Myanmar', capital: 'Naypyidaw',
+                area: 676578, population: 55184000, growth: 0.72, urban: 32.4, lifeExp: 67.3,
+                medianAge: 30.3, fertility: 2.11, age014: 24.4, age1564: 68.4, age65: 7.2,
+                plainSummary: 'Sekitar dua pertiga penduduk Myanmar masih tinggal di pedesaan dan bergantung pada sektor pertanian, dengan konsentrasi penduduk utama di sepanjang lembah Sungai Irrawaddy.',
+                ethnicSummary: 'Bamar (68,0%), Shan (9,0%), Karen (7,0%)',
+                ethnicDetail: 'Bamar/Burma (68,0%), Shan (9,0%), Karen (7,0%), Rakhine (4,0%), Tionghoa (3,0%), India (2,0%), Mon (2,0%), Kachin & Chin.',
+                religionSummary: 'Buddha Theravada (87,9%), Kristen (6,2%)',
+                religionDetail: 'Buddha Theravada (87,9%), Kristen (6,2%), Islam (4,3%), Animisme (0,8%), Hindu (0,5%).',
+                language: 'Bahasa Burma / Myanmar (Resmi)',
+                history: { 2015: 51483949, 2016: 51892349, 2017: 52288341, 2018: 52666014, 2019: 53040212, 2020: 53423198, 2021: 53798084, 2022: 54179306, 2023: 54577997, 2024: 54780000, 2025: 54980000, 2026: 55184000 }
+            },
+            {
+                iso3: 'MYS', iso2: 'my', name: 'Malaysia', capital: 'Kuala Lumpur / Putrajaya',
+                area: 330803, population: 35977000, growth: 1.15, urban: 79.2, lifeExp: 76.6,
+                medianAge: 31.3, fertility: 1.78, age014: 22.6, age1564: 69.5, age65: 7.9,
+                plainSummary: 'Malaysia memiliki tingkat urbanisasi sangat tinggi (hampir 80% tinggal di kota) dengan masyarakat multietnis yang harmonis antara Bumiputera, Tionghoa, dan India.',
+                ethnicSummary: 'Bumiputera (69,9%), Tionghoa (22,6%), India (6,6%)',
+                ethnicDetail: 'Bumiputera — Melayu & Orang Asal Sabah/Sarawak (69,9%), Tionghoa Malaysia (22,6%), India Malaysia (6,6%), Lainnya (0,9%).',
+                religionSummary: 'Islam (63,5%), Buddha (18,7%), Kristen (9,1%)',
+                religionDetail: 'Islam (63,5%), Buddha (18,7%), Kristen (9,1%), Hindu (6,1%), Agama Tradisional Tionghoa & lainnya (2,6%).',
+                language: 'Bahasa Melayu (Resmi), Inggris, Mandarin, Tamil',
+                history: { 2015: 31068833, 2016: 31526418, 2017: 31975806, 2018: 32399271, 2019: 32804020, 2020: 33199993, 2021: 33573874, 2022: 33938221, 2023: 34308525, 2024: 35126000, 2025: 35557000, 2026: 35977000 }
+            },
+            {
+                iso3: 'KHM', iso2: 'kh', name: 'Kamboja', capital: 'Phnom Penh',
+                area: 181035, population: 17847000, growth: 1.24, urban: 26.0, lifeExp: 70.9,
+                medianAge: 27.9, fertility: 2.31, age014: 28.5, age1564: 65.5, age65: 6.0,
+                plainSummary: 'Kamboja didominasi penduduk berusia muda dengan hampir 96% beretnis Khmer. Arus migrasi ke kota seperti Phnom Penh terus meningkat seiring tumbuhnya sektor manufaktur.',
+                ethnicSummary: 'Khmer (95,8%), Cham (1,8%), Tionghoa (0,6%)',
+                ethnicDetail: 'Khmer (95,8%), Cham (1,8%), Tionghoa (0,6%), Vietnam (0,5%), Suku Pegunungan Khmer Loeu (1,3%).',
+                religionSummary: 'Buddha Theravada (97,1%), Islam (2,0%)',
+                religionDetail: 'Buddha Theravada (97,1%), Islam (2,0%), Kristen (0,3%), Animisme & lainnya (0,6%).',
+                language: 'Bahasa Khmer (Resmi)',
+                history: { 2015: 15417523, 2016: 15624584, 2017: 15830689, 2018: 16025238, 2019: 16207746, 2020: 16396860, 2021: 16589023, 2022: 16767842, 2023: 16944826, 2024: 17423000, 2025: 17638000, 2026: 17847000 }
+            },
+            {
+                iso3: 'LAO', iso2: 'la', name: 'Laos', capital: 'Vientiane',
+                area: 236800, population: 7873000, growth: 1.35, urban: 38.9, lifeExp: 69.3,
+                medianAge: 25.0, fertility: 2.42, age014: 30.8, age1564: 64.5, age65: 4.7,
+                plainSummary: 'Sebagai satu-satunya negara tanpa garis pantai di Asia Tenggara, Laos memiliki kepadatan penduduk paling rendah (sekitar 33 jiwa/km²) dan komposisi penduduk yang sangat muda.',
+                ethnicSummary: 'Lao (53,2%), Khmou (11,0%), Hmong (9,2%)',
+                ethnicDetail: 'Lao (53,2%), Khmou (11,0%), Hmong (9,2%), Phouthay (3,4%), Tai (3,1%), Makong (2,5%), Katang (2,2%), Lue (2,0%).',
+                religionSummary: 'Buddha Theravada (64,7%), Kepercayaan Tai (31,4%)',
+                religionDetail: 'Buddha Theravada (64,7%), Kepercayaan Satsana Phi / Animisme (31,4%), Kristen (1,7%), Lainnya (2,2%).',
+                language: 'Bahasa Lao (Resmi)',
+                history: { 2015: 6787419, 2016: 6891363, 2017: 6997917, 2018: 7105006, 2019: 7212053, 2020: 7319399, 2021: 7425057, 2022: 7529475, 2023: 7633779, 2024: 7749000, 2025: 7812000, 2026: 7873000 }
+            },
+            {
+                iso3: 'SGP', iso2: 'sg', name: 'Singapura', capital: 'Singapura',
+                area: 734, population: 6052000, growth: 0.78, urban: 100.0, lifeExp: 84.1,
+                medianAge: 43.0, fertility: 0.97, age014: 11.8, age1564: 71.4, age65: 16.8,
+                plainSummary: 'Singapura adalah negara kota dengan 100% penduduk perkotaan, kepadatan tertinggi di kawasan (>8.200 jiwa/km²), serta angka harapan hidup tertinggi di Asia Tenggara (84,1 tahun).',
+                ethnicSummary: 'Tionghoa (74,1%), Melayu (13,6%), India (9,0%)',
+                ethnicDetail: 'Tionghoa (74,1%), Melayu (13,6%), India (9,0%), Eurasia & Lainnya (3,3%).',
+                religionSummary: 'Buddha (31,1%), Tanpa Agama (20,0%), Kristen (18,9%)',
+                religionDetail: 'Buddha (31,1%), Tanpa Agama (20,0%), Kristen (18,9%), Islam (15,6%), Taoisme (8,8%), Hindu (5,0%).',
+                language: 'Inggris, Melayu (Kebangsaan), Mandarin, Tamil (Semua Resmi)',
+                history: { 2015: 5535002, 2016: 5607283, 2017: 5612253, 2018: 5638676, 2019: 5703569, 2020: 5685807, 2021: 5453566, 2022: 5637022, 2023: 5917648, 2024: 6036900, 2025: 6045000, 2026: 6052000 }
+            },
+            {
+                iso3: 'TLS', iso2: 'tl', name: 'Timor-Leste', capital: 'Dili',
+                area: 14874, population: 1418000, growth: 1.45, urban: 32.8, lifeExp: 69.8,
+                medianAge: 21.6, fertility: 2.95, age014: 34.6, age1564: 60.8, age65: 4.6,
+                plainSummary: 'Timor-Leste merupakan negara dengan profil penduduk termuda di Asia Tenggara (usia median 21,6 tahun), di mana lebih dari sepertiga populasinya masih berusia anak-anak (0–14 tahun).',
+                ethnicSummary: 'Austronesia/Tetum, Mambai, Kemak, Fataluku',
+                ethnicDetail: 'Kelompok etnolinguistik Austronesia (Tetum, Mambai, Tokodede, Galoli, Kemak, Baikeno) dan Papua (Bunak, Fataluku, Makasae).',
+                religionSummary: 'Katolik Roma (97,6%), Protestan (1,9%)',
+                religionDetail: 'Katolik Roma (97,6%), Kristen Protestan (1,9%), Islam (0,2%), Kepercayaan Tradisional (0,3%).',
+                language: 'Tetum & Portugis (Resmi), Indonesia & Inggris (Bahasa Kerja)',
+                history: { 2015: 1205813, 2016: 1224562, 2017: 1243235, 2018: 1261845, 2019: 1280438, 2020: 1299995, 2021: 1320942, 2022: 1341296, 2023: 1360596, 2024: 1384000, 2025: 1401000, 2026: 1418000 }
+            },
+            {
+                iso3: 'BRN', iso2: 'bn', name: 'Brunei Darussalam', capital: 'Bandar Seri Begawan',
+                area: 5765, population: 466000, growth: 0.85, urban: 79.4, lifeExp: 75.3,
+                medianAge: 32.8, fertility: 1.74, age014: 21.3, age1564: 71.8, age65: 6.9,
+                plainSummary: 'Brunei Darussalam memiliki jumlah penduduk terkecil di Asia Tenggara namun dengan tingkat urbanisasi tinggi (79,4%) dan kesejahteraan yang terpusat di wilayah pesisir.',
+                ethnicSummary: 'Melayu (65,8%), Tionghoa (10,2%), Lainnya (24,0%)',
+                ethnicDetail: 'Melayu Brunei (termasuk Kedayan, Tutong, Belait, Dusun, Bisaya, Murut) (65,8%), Tionghoa (10,2%), Ekspatriat & lainnya (24,0%).',
+                religionSummary: 'Islam (82,1%), Kristen (6,7%), Buddha (6,3%)',
+                religionDetail: 'Islam Sunni (82,1%), Kristen (6,7%), Buddha (6,3%), Kepercayaan Tradisional & lainnya (4,9%).',
+                language: 'Bahasa Melayu (Resmi), Inggris',
+                history: { 2015: 421437, 2016: 425994, 2017: 430276, 2018: 434274, 2019: 438048, 2020: 441725, 2021: 445373, 2022: 449002, 2023: 452524, 2024: 458900, 2025: 462500, 2026: 466000 }
+            }
+        ];
+
+        // Global State
+        let countriesData = JSON.parse(JSON.stringify(BASE_COUNTRIES));
+        let sortConfig = { key: 'population', direction: 'desc' };
+        let currentFilter = 'all';
+        let searchQuery = '';
+        let autoSyncEnabled = true;
+        let countdownSeconds = 60;
+        let countdownTimer = null;
+
+        // Chart Instances
+        let popBarChartInstance = null;
+        let sharePieChartInstance = null;
+        let trendLineChartInstance = null;
+        let indicatorComboChartInstance = null;
+        let modalTrendChartInstance = null;
+
+        // World Population Reference (2026 Estimate)
+        const WORLD_POPULATION = 8230000000;
+
+        /**
+         * Utility: Format angka dengan pemisah ribuan Indonesia
+         */
+        function formatNumber(num) {
+            return new Intl.NumberFormat('id-ID').format(Math.round(num));
+        }
+
+        function formatDecimal(num, digits = 1) {
+            return new Intl.NumberFormat('id-ID', {
+                minimumFractionDigits: digits,
+                maximumFractionDigits: digits
+            }).format(num);
+        }
+
+        /**
+         * Toast Notification System
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                warning: 'bg-amber-600 text-white border-amber-500',
+                info: 'bg-slate-800 dark:bg-slate-700 text-white border-slate-600'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg border text-xs font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        /**
+         * LIVE API FETCH ENGINE
+         * Mengambil data real-time dari:
+         * 1. REST Countries API v3.1 (Populasi, Luas Wilayah, Ibu Kota)
+         * 2. World Bank Open Data API v2 (Deret waktu populasi SP.POP.TOTL, Urbanisasi, Harapan Hidup, Usia 0-14)
+         */
+        async function fetchLiveDemographics(isManual = false) {
+            const refreshIcon = document.getElementById('refreshIcon');
+            const statusText = document.getElementById('apiStatusText');
+            const statusDot = document.getElementById('statusDot');
+            const statusPing = document.getElementById('statusPing');
+            const statusBadge = document.getElementById('apiStatusBadge');
+
+            refreshIcon.classList.add('animate-spin');
+            statusText.textContent = 'Menyinkronkan API...';
+
+            const isoCodes = countriesData.map(c => c.iso3).join(';');
+            let liveSourcesConnected = 0;
+
+            try {
+                // Parallel fetch: REST Countries + World Bank Population History + World Bank Indicators
+                const [restRes, wbPopRes, wbUrbanRes, wbLifeRes, wbAge014Res] = await Promise.allSettled([
+                    fetch(`https://restcountries.com/v3.1/alpha?codes=${countriesData.map(c => c.iso3).join(',')}&fields=cca3,population,area,capital`),
+                    fetch(`https://api.worldbank.org/v2/country/${isoCodes}/indicator/SP.POP.TOTL?format=json&per_page=250&date=2015:2025`),
+                    fetch(`https://api.worldbank.org/v2/country/${isoCodes}/indicator/SP.URB.TOTL.IN.ZS?format=json&per_page=100&mrv=1`),
+                    fetch(`https://api.worldbank.org/v2/country/${isoCodes}/indicator/SP.DYN.LE00.IN?format=json&per_page=100&mrv=1`),
+                    fetch(`https://api.worldbank.org/v2/country/${isoCodes}/indicator/SP.POP.0014.TO.ZS?format=json&per_page=100&mrv=1`)
+                ]);
+
+                // 1. Proses REST Countries API
+                if (restRes.status === 'fulfilled' && restRes.value.ok) {
+                    const restData = await restRes.value.json();
+                    if (Array.isArray(restData)) {
+                        liveSourcesConnected++;
+                        restData.forEach(item => {
+                            const country = countriesData.find(c => c.iso3 === item.cca3);
+                            if (country) {
+                                if (item.area && item.area > 0) country.area = item.area;
+                                // Jika REST Countries memiliki angka populasi lebih baru/valid, integrasikan dengan proyeksi 2026
+                                if (item.population && item.population > 0) {
+                                    // Pertahankan konsistensi jika data API valid
+                                    const apiPop = item.population;
+                                    // Gunakan nilai terbesar antara estimasi terkini dan API resmi
+                                    if (apiPop > country.population * 0.92) {
+                                        country.apiLatestPop = apiPop;
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }
+
+                // 2. Proses World Bank Historical Population (2015 - 2024/2025)
+                if (wbPopRes.status === 'fulfilled' && wbPopRes.value.ok) {
+                    const wbPopJson = await wbPopRes.value.json();
+                    if (Array.isArray(wbPopJson) && Array.isArray(wbPopJson[1])) {
+                        liveSourcesConnected++;
+                        wbPopJson[1].forEach(entry => {
+                            if (entry.value !== null && entry.countryiso3code) {
+                                const country = countriesData.find(c => c.iso3 === entry.countryiso3code);
+                                const year = parseInt(entry.date, 10);
+                                if (country && year >= 2015 && year <= 2025) {
+                                    country.history[year] = Math.round(entry.value);
+                                }
+                            }
+                        });
+                    }
+                }
+
+                // 3. Proses World Bank Urbanization Rate
+                if (wbUrbanRes.status === 'fulfilled' && wbUrbanRes.value.ok) {
+                    const wbUrbanJson = await wbUrbanRes.value.json();
+                    if (Array.isArray(wbUrbanJson) && Array.isArray(wbUrbanJson[1])) {
+                        wbUrbanJson[1].forEach(entry => {
+                            if (entry.value !== null) {
+                                const country = countriesData.find(c => c.iso3 === entry.countryiso3code);
+                                if (country) country.urban = parseFloat(entry.value.toFixed(1));
+                            }
+                        });
+                    }
+                }
+
+                // 4. Proses World Bank Life Expectancy
+                if (wbLifeRes.status === 'fulfilled' && wbLifeRes.value.ok) {
+                    const wbLifeJson = await wbLifeRes.value.json();
+                    if (Array.isArray(wbLifeJson) && Array.isArray(wbLifeJson[1])) {
+                        wbLifeJson[1].forEach(entry => {
+                            if (entry.value !== null) {
+                                const country = countriesData.find(c => c.iso3 === entry.countryiso3code);
+                                if (country) country.lifeExp = parseFloat(entry.value.toFixed(1));
+                            }
+                        });
+                    }
+                }
+
+                // 5. Proses World Bank Age 0-14 Share
+                if (wbAge014Res.status === 'fulfilled' && wbAge014Res.value.ok) {
+                    const wbAgeJson = await wbAge014Res.value.json();
+                    if (Array.isArray(wbAgeJson) && Array.isArray(wbAgeJson[1])) {
+                        wbAgeJson[1].forEach(entry => {
+                            if (entry.value !== null) {
+                                const country = countriesData.find(c => c.iso3 === entry.countryiso3code);
+                                if (country) {
+                                    country.age014 = parseFloat(entry.value.toFixed(1));
+                                    country.age1564 = parseFloat((100 - country.age014 - country.age65).toFixed(1));
+                                }
+                            }
+                        });
+                    }
+                }
+
+                // Update Status Indicator
+                if (liveSourcesConnected > 0) {
+                    statusText.textContent = `Live API Aktif (${liveSourcesConnected} Sumber)`;
+                    statusDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
+                    statusPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
+                    statusBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300';
+                    if (isManual) showToast('Data berhasil diperbarui dari World Bank & REST Countries API!', 'success');
+                } else {
+                    throw new Error('API unreachable');
+                }
+
+            } catch (err) {
+                // Fallback ke dataset kalibrasi 2026
+                statusText.textContent = 'Mode Dataset 2026 (Offline/Cached)';
+                statusDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500';
+                statusPing.className = 'hidden';
+                statusBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300';
+                if (isManual) showToast('API terbatas. Menggunakan dataset kalibrasi terkini 2026.', 'warning');
+            } finally {
+                // Hitung ulang metrik turunan (kepadatan & pangsa regional)
+                recalculateDerivedMetrics();
+                updateDashboardUI();
+
+                // Update timestamp
+                const now = new Date();
+                document.getElementById('lastUpdatedText').textContent = now.toLocaleTimeString('id-ID', {
+                    hour: '2-digit', minute: '2-digit', second: '2-digit'
+                }) + ' WIB';
+
+                setTimeout(() => refreshIcon.classList.remove('animate-spin'), 400);
+            }
+        }
+
+        /**
+         * Kalkulasi metrik turunan (kepadatan jiwa/km² dan persentase pangsa ASEAN)
+         */
+        function recalculateDerivedMetrics() {
+            const totalRegionalPop = countriesData.reduce((sum, c) => sum + c.population, 0);
+            countriesData.forEach(c => {
+                c.density = c.population / c.area;
+                c.share = (c.population / totalRegionalPop) * 100;
+            });
+        }
+
+        /**
+         * Update seluruh komponen UI (KPI, Grafik, dan Tabel)
+         */
+        function updateDashboardUI() {
+            updateKPICards();
+            renderCharts();
+            renderTable();
+        }
+
+        /**
+         * Update 4 Kartu KPI Utama
+         */
+        function updateKPICards() {
+            const totalPop = countriesData.reduce((sum, c) => sum + c.population, 0);
+            const totalArea = countriesData.reduce((sum, c) => sum + c.area, 0);
+            const avgDensity = totalPop / totalArea;
+            const worldShare = (totalPop / WORLD_POPULATION) * 100;
+
+            // Weighted averages based on population
+            const weightedUrban = countriesData.reduce((sum, c) => sum + (c.urban * c.population), 0) / totalPop;
+            const weightedLifeExp = countriesData.reduce((sum, c) => sum + (c.lifeExp * c.population), 0) / totalPop;
+            const weightedGrowth = countriesData.reduce((sum, c) => sum + (c.growth * c.population), 0) / totalPop;
+            const weightedMedianAge = countriesData.reduce((sum, c) => sum + (c.medianAge * c.population), 0) / totalPop;
+
+            document.getElementById('kpiTotalPop').textContent = `${formatDecimal(totalPop / 1_000_000, 2)} Jt`;
+            document.getElementById('kpiGrowthAvg').textContent = `${weightedGrowth >= 0 ? '+' : ''}${formatDecimal(weightedGrowth, 2)}%`;
+            document.getElementById('kpiWorldShare').textContent = `~${formatDecimal(worldShare, 2)}% Populasi Dunia`;
+
+            document.getElementById('kpiDensity').textContent = formatDecimal(avgDensity, 1);
+            document.getElementById('kpiTotalArea').textContent = `${formatNumber(totalArea)} km²`;
+
+            document.getElementById('kpiUrbanization').textContent = `${formatDecimal(weightedUrban, 1)}%`;
+            document.getElementById('kpiUrbanBar').style.width = `${Math.min(100, weightedUrban)}%`;
+
+            document.getElementById('kpiLifeExp').textContent = `${formatDecimal(weightedLifeExp, 1)} Thn`;
+            document.getElementById('kpiMedianAge').textContent = `${formatDecimal(weightedMedianAge, 1)} Tahun`;
+
+            // Update Indonesia Share Insight
+            const indo = countriesData.find(c => c.iso3 === 'IDN');
+            if (indo) {
+                document.getElementById('indoShareInsight').innerHTML = `<strong>Indonesia</strong> (${formatDecimal(indo.population / 1_000_000, 1)} juta jiwa) mencakup sekitar <strong>${formatDecimal(indo.share, 1)}%</strong> dari seluruh populasi Asia Tenggara.`;
+            }
+        }
+
+        /**
+         * Render / Update Semua Grafik Chart.js
+         */
+        function getChartColors() {
+            const isDark = document.documentElement.classList.contains('dark');
+            return {
+                textColor: isDark ? '#cbd5e1' : '#475569',
+                gridColor: isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.2)',
+                palette: [
+                    '#2563eb', '#3b82f6', '#0ea5e9', '#06b6d4', '#14b8a6',
+                    '#10b981', '#84cc16', '#eab308', '#f97316', '#ef4444', '#8b5cf6'
+                ]
+            };
+        }
+
+        function renderCharts() {
+            const theme = getChartColors();
+            const sortedByPop = [...countriesData].sort((a, b) => b.population - a.population);
+
+            // 1. Horizontal Bar Chart: Population Comparison
+            const barCtx = document.getElementById('popBarChart').getContext('2d');
+            if (popBarChartInstance) popBarChartInstance.destroy();
+            popBarChartInstance = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: sortedByPop.map(c => c.name),
+                    datasets: [{
+                        label: 'Populasi (Juta Jiwa)',
+                        data: sortedByPop.map(c => +(c.population / 1_000_000).toFixed(2)),
+                        backgroundColor: sortedByPop.map((c, idx) => idx === 0 ? '#2563eb' : 'rgba(59, 130, 246, 0.75)'),
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    onClick: (e, elements) => {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            openCountryModal(sortedByPop[index].iso3);
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ` ${formatDecimal(ctx.raw, 2)} Juta Jiwa (${formatDecimal(sortedByPop[ctx.dataIndex].share, 1)}%)`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: theme.gridColor },
+                            ticks: { color: theme.textColor, font: { size: 11 } }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: theme.textColor, font: { size: 11, weight: '500' } }
+                        }
+                    }
+                }
+            });
+
+            // 2. Doughnut Chart: Regional Share (Top 6 + Others)
+            const top6 = sortedByPop.slice(0, 6);
+            const othersPop = sortedByPop.slice(6).reduce((s, c) => s + c.population, 0);
+            const pieLabels = [...top6.map(c => c.name), '5 Negara Lainnya'];
+            const pieValues = [...top6.map(c => +(c.population / 1_000_000).toFixed(2)), +(othersPop / 1_000_000).toFixed(2)];
+
+            const pieCtx = document.getElementById('sharePieChart').getContext('2d');
+            if (sharePieChartInstance) sharePieChartInstance.destroy();
+            sharePieChartInstance = new Chart(pieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: pieLabels,
+                    datasets: [{
+                        data: pieValues,
+                        backgroundColor: ['#2563eb', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#64748b'],
+                        borderWidth: 2,
+                        borderColor: document.documentElement.classList.contains('dark') ? '#0f172a' : '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { color: theme.textColor, boxWidth: 12, font: { size: 11 } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    const total = pieValues.reduce((a, b) => a + b, 0);
+                                    const pct = ((ctx.raw / total) * 100).toFixed(1);
+                                    return ` ${ctx.label}: ${formatDecimal(ctx.raw, 1)} Jt (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 3. Trend Line Chart
+            renderTrendChart();
+
+            // 4. Combo Chart: Urbanization (%) vs Life Expectancy (Years)
+            const comboCtx = document.getElementById('indicatorComboChart').getContext('2d');
+            if (indicatorComboChartInstance) indicatorComboChartInstance.destroy();
+            indicatorComboChartInstance = new Chart(comboCtx, {
+                type: 'bar',
+                data: {
+                    labels: sortedByPop.map(c => c.iso3),
+                    datasets: [
+                        {
+                            type: 'line',
+                            label: 'Harapan Hidup (Tahun)',
+                            data: sortedByPop.map(c => c.lifeExp),
+                            borderColor: '#10b981',
+                            backgroundColor: '#10b981',
+                            borderWidth: 2.5,
+                            tension: 0.3,
+                            yAxisID: 'y1'
+                        },
+                        {
+                            type: 'bar',
+                            label: 'Tingkat Urbanisasi (%)',
+                            data: sortedByPop.map(c => c.urban),
+                            backgroundColor: 'rgba(245, 158, 11, 0.75)',
+                            borderRadius: 5,
+                            yAxisID: 'y'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { labels: { color: theme.textColor, font: { size: 11 } } },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => sortedByPop[items[0].dataIndex].name
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: theme.textColor, font: { size: 11 } }
+                        },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            min: 0,
+                            max: 100,
+                            title: { display: true, text: 'Urbanisasi (%)', color: theme.textColor, font: { size: 10 } },
+                            grid: { color: theme.gridColor },
+                            ticks: { color: theme.textColor, font: { size: 10 } }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            min: 60,
+                            max: 90,
+                            title: { display: true, text: 'Harapan Hidup (Thn)', color: '#10b981', font: { size: 10 } },
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#10b981', font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        /**
+         * Render Grafik Garis Tren Historis (2015-2026) sesuai pilihan dropdown
+         */
+        function renderTrendChart() {
+            const theme = getChartColors();
+            const selectedIso = document.getElementById('trendCountrySelect').value;
+            const years = ['2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026'];
+
+            let seriesData = [];
+            let labelTitle = 'Total Populasi Asia Tenggara (Juta Jiwa)';
+
+            if (selectedIso === 'ALL') {
+                seriesData = years.map(y => {
+                    const sumYear = countriesData.reduce((acc, c) => acc + (c.history[y] || c.population), 0);
+                    return +(sumYear / 1_000_000).toFixed(2);
+                });
+            } else {
+                const country = countriesData.find(c => c.iso3 === selectedIso);
+                if (country) {
+                    labelTitle = `Populasi ${country.name} (Juta Jiwa)`;
+                    seriesData = years.map(y => +((country.history[y] || country.population) / 1_000_000).toFixed(2));
+                }
+            }
+
+            const trendCtx = document.getElementById('trendLineChart').getContext('2d');
+            if (trendLineChartInstance) trendLineChartInstance.destroy();
+
+            const gradient = trendCtx.createLinearGradient(0, 0, 0, 260);
+            gradient.addColorStop(0, 'rgba(37, 99, 235, 0.35)');
+            gradient.addColorStop(1, 'rgba(37, 99, 235, 0.0)');
+
+            trendLineChartInstance = new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: years,
+                    datasets: [{
+                        label: labelTitle,
+                        data: seriesData,
+                        borderColor: '#2563eb',
+                        backgroundColor: gradient,
+                        fill: true,
+                        borderWidth: 2.5,
+                        pointRadius: 3.5,
+                        pointHoverRadius: 6,
+                        tension: 0.35
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: theme.textColor, font: { size: 11 } } },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ` ${formatDecimal(ctx.raw, 2)} Juta Jiwa`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: theme.textColor, font: { size: 11 } }
+                        },
+                        y: {
+                            grid: { color: theme.gridColor },
+                            ticks: { color: theme.textColor, font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        /**
+         * Render Tabel Data Lengkap dengan Filter, Search, dan Sorting
+         */
+        function renderTable() {
+            const tbody = document.getElementById('countryTableBody');
+            const emptyState = document.getElementById('emptyTableState');
+
+            // 1. Filtering
+            let filtered = countriesData.filter(c => {
+                // Category Filter
+                if (currentFilter === 'pop50' && c.population <= 50_000_000) return false;
+                if (currentFilter === 'highDensity' && c.density <= 300) return false;
+                if (currentFilter === 'highUrban' && c.urban <= 70) return false;
+                if (currentFilter === 'highLife' && c.lifeExp <= 75) return false;
+
+                // Search Query Filter
+                if (searchQuery.trim() !== '') {
+                    const q = searchQuery.toLowerCase();
+                    const matchName = c.name.toLowerCase().includes(q);
+                    const matchCap = c.capital.toLowerCase().includes(q);
+                    const matchEthnic = c.ethnicSummary.toLowerCase().includes(q);
+                    const matchRel = c.religionSummary.toLowerCase().includes(q);
+                    return matchName || matchCap || matchEthnic || matchRel;
+                }
+                return true;
+            });
+
+            // 2. Sorting
+            filtered.sort((a, b) => {
+                let valA = a[sortConfig.key];
+                let valB = b[sortConfig.key];
+                if (typeof valA === 'string') {
+                    return sortConfig.direction === 'asc'
+                        ? valA.localeCompare(valB)
+                        : valB.localeCompare(valA);
+                }
+                return sortConfig.direction === 'asc' ? valA - valB : valB - valA;
+            });
+
+            // 3. Render Rows
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map(c => {
+                const growthBadge = c.growth >= 0
+                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">+${formatDecimal(c.growth, 2)}%</span>`
+                    : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">${formatDecimal(c.growth, 2)}%</span>`;
+
+                return `
+                    <tr onclick="openCountryModal('${c.iso3}')" class="hover:bg-blue-50/50 dark:hover:bg-slate-800/70 transition cursor-pointer group">
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <div class="flex items-center gap-3">
+                                <img src="https://flagcdn.com/w40/${c.iso2}.png" alt="Bendera ${c.name}" class="w-7 h-5 object-cover rounded shadow-xs border border-slate-200 dark:border-slate-700" onerror="this.src='https://placehold.co/40x28/2563eb/ffffff?text=${c.iso3}'">
+                                <div>
+                                    <div class="font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">${c.name}</div>
+                                    <div class="text-[11px] font-mono text-slate-400">${c.iso3}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">${c.capital}</td>
+                        <td class="py-3.5 px-4 text-right font-semibold text-slate-900 dark:text-white whitespace-nowrap">${formatNumber(c.population)}</td>
+                        <td class="py-3.5 px-4 text-right text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">${formatDecimal(c.share, 1)}%</td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">${growthBadge}</td>
+                        <td class="py-3.5 px-4 text-right text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">${formatNumber(c.density)} <span class="text-slate-400">/km²</span></td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            <div class="flex items-center justify-end gap-2">
+                                <span class="text-xs font-medium text-slate-700 dark:text-slate-300">${formatDecimal(c.urban, 1)}%</span>
+                                <div class="w-12 bg-slate-200 dark:bg-slate-700 rounded-full h-1.5 hidden sm:block">
+                                    <div class="bg-amber-500 h-1.5 rounded-full" style="width: ${c.urban}%"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 text-right text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">${formatDecimal(c.lifeExp, 1)} thn</td>
+                        <td class="py-3.5 px-4 text-right text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">${formatDecimal(c.medianAge, 1)} thn</td>
+                        <td class="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-300 max-w-xs">
+                            <div class="truncate font-medium text-slate-800 dark:text-slate-200">${c.ethnicSummary}</div>
+                            <div class="truncate text-[11px] text-slate-400">${c.religionSummary}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                            <button type="button" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:bg-blue-600 group-hover:text-white transition" title="Lihat Profil Lengkap">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        /**
+         * Modal Detail Negara
+         */
+        function openCountryModal(iso3) {
+            const country = countriesData.find(c => c.iso3 === iso3);
+            if (!country) return;
+
+            document.getElementById('modalFlag').src = `https://flagcdn.com/w80/${country.iso2}.png`;
+            document.getElementById('modalCountryName').textContent = country.name;
+            document.getElementById('modalIsoCode').textContent = country.iso3;
+            document.getElementById('modalCapital').textContent = `Ibu Kota: ${country.capital} • Luas Wilayah: ${formatNumber(country.area)} km²`;
+            document.getElementById('modalPlainSummary').textContent = country.plainSummary;
+
+            document.getElementById('modalPop').textContent = formatNumber(country.population);
+            document.getElementById('modalDensity').textContent = `${formatNumber(country.density)} jiwa/km²`;
+            document.getElementById('modalFertility').textContent = `${formatDecimal(country.fertility, 2)} anak`;
+            document.getElementById('modalMedianAge').textContent = `${formatDecimal(country.medianAge, 1)} Tahun`;
+
+            // Age structure bars
+            document.getElementById('ageBar014').style.width = `${country.age014}%`;
+            document.getElementById('ageBar1564').style.width = `${country.age1564}%`;
+            document.getElementById('ageBar65').style.width = `${country.age65}%`;
+
+            document.getElementById('ageText014').textContent = `${formatDecimal(country.age014, 1)}%`;
+            document.getElementById('ageText1564').textContent = `${formatDecimal(country.age1564, 1)}%`;
+            document.getElementById('ageText65').textContent = `${formatDecimal(country.age65, 1)}%`;
+
+            // Cultural Details
+            document.getElementById('modalEthnic').textContent = country.ethnicDetail;
+            document.getElementById('modalReligion').textContent = country.religionDetail;
+            document.getElementById('modalLanguage').textContent = country.language;
+
+            // Show Modal
+            const modal = document.getElementById('countryModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            // Render Modal Trend Chart
+            const theme = getChartColors();
+            const years = ['2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026'];
+            const values = years.map(y => +((country.history[y] || country.population) / 1_000_000).toFixed(2));
+
+            const ctx = document.getElementById('modalTrendChart').getContext('2d');
+            if (modalTrendChartInstance) modalTrendChartInstance.destroy();
+            modalTrendChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: years,
+                    datasets: [{
+                        label: `Populasi ${country.name} (Juta Jiwa)`,
+                        data: values,
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.15)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: theme.textColor, font: { size: 10 } } },
+                        y: { grid: { color: theme.gridColor }, ticks: { color: theme.textColor, font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        function closeCountryModal() {
+            const modal = document.getElementById('countryModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /**
+         * Auto-Sync Countdown Timer (Setiap 60 detik)
+         */
+        function startAutoSyncTimer() {
+            if (countdownTimer) clearInterval(countdownTimer);
+            countdownSeconds = 60;
+            countdownTimer = setInterval(() => {
+                if (!autoSyncEnabled) return;
+                countdownSeconds--;
+                document.getElementById('countdownText').textContent = `(${countdownSeconds}d)`;
+                if (countdownSeconds <= 0) {
+                    countdownSeconds = 60;
+                    fetchLiveDemographics(false);
+                }
+            }, 1000);
+        }
+
+        /**
+         * Dark / Light Mode Toggle Handler
+         */
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            renderCharts();
+        }
+
+        /**
+         * Event Listeners & Initialization
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize Theme from preference
+            if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+
+            lucide.createIcons();
+
+            // Theme toggles
+            document.getElementById('themeToggleDesktop').addEventListener('click', toggleTheme);
+            document.getElementById('themeToggleMobile').addEventListener('click', toggleTheme);
+
+            // Manual Refresh
+            document.getElementById('manualRefreshBtn').addEventListener('click', () => {
+                countdownSeconds = 60;
+                fetchLiveDemographics(true);
+            });
+
+            // Auto-Sync Toggle
+            document.getElementById('autoSyncToggle').addEventListener('change', (e) => {
+                autoSyncEnabled = e.target.checked;
+                document.getElementById('countdownText').textContent = autoSyncEnabled ? `(${countdownSeconds}d)` : '(Off)';
+                showToast(autoSyncEnabled ? 'Sinkronisasi otomatis diaktifkan.' : 'Sinkronisasi otomatis dijeda.', 'info');
+            });
+
+            // Trend Country Dropdown
+            document.getElementById('trendCountrySelect').addEventListener('change', renderTrendChart);
+
+            // Table Search
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                renderTable();
+            });
+
+            // Table Filter Pills
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.filter-btn').forEach(b => {
+                        b.className = 'filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer';
+                    });
+                    btn.className = 'filter-btn active px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white transition cursor-pointer';
+                    currentFilter = btn.dataset.filter;
+                    renderTable();
+                });
+            });
+
+            // Reset Filter Button
+            document.getElementById('resetFilterBtn').addEventListener('click', () => {
+                searchQuery = '';
+                document.getElementById('searchInput').value = '';
+                currentFilter = 'all';
+                document.querySelector('.filter-btn[data-filter="all"]').click();
+            });
+
+            // Table Column Sorting
+            document.querySelectorAll('th[data-sort]').forEach(th => {
+                th.addEventListener('click', () => {
+                    const key = th.dataset.sort;
+                    if (sortConfig.key === key) {
+                        sortConfig.direction = sortConfig.direction === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        sortConfig.key = key;
+                        sortConfig.direction = key === 'name' ? 'asc' : 'desc';
+                    }
+                    renderTable();
+                });
+            });
+
+            // Modal Close Events
+            document.getElementById('closeModalBtn').addEventListener('click', closeCountryModal);
+            document.getElementById('countryModal').addEventListener('click', (e) => {
+                if (e.target.id === 'countryModal') closeCountryModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeCountryModal();
+            });
+
+            // Initial Render & Live Sync Start
+            recalculateDerivedMetrics();
+            updateDashboardUI();
+            fetchLiveDemographics(false);
+            startAutoSyncTimer();
+        });
+    </script>
+</body>
+</html>
